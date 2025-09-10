@@ -1,8 +1,14 @@
 from flask import Blueprint, request, jsonify
 from src.models.user import db
 from src.models.post import Post
-import openai
 import os
+
+# Try to import OpenAI, but handle gracefully if not available
+try:
+    import openai
+    OPENAI_AVAILABLE = True
+except ImportError:
+    OPENAI_AVAILABLE = False
 
 post_bp = Blueprint('post', __name__)
 
@@ -92,6 +98,14 @@ def get_history():
 
 def generate_captions(theme, business_type, tone, platform):
     """Generate multiple caption options using OpenAI"""
+    if not OPENAI_AVAILABLE:
+        # Fallback captions if OpenAI is not available
+        return [
+            f"Confira nosso {theme}! Perfeito para você que busca qualidade e excelência. 🌟",
+            f"Novo {theme} disponível! Venha conhecer e se surpreender com nossa qualidade. ✨",
+            f"Que tal experimentar nosso {theme}? Feito com carinho especialmente para você! 💖"
+        ]
+    
     try:
         client = openai.OpenAI()
         
@@ -132,6 +146,22 @@ def generate_captions(theme, business_type, tone, platform):
 
 def generate_hashtags(caption, business_type):
     """Generate relevant hashtags based on caption and business type"""
+    if not OPENAI_AVAILABLE:
+        # Fallback hashtags if OpenAI is not available
+        business_hashtags = {
+            'confeitaria': '#confeitaria #doces #bolos #artesanal #gourmet',
+            'restaurante': '#restaurante #comida #gastronomia #delicioso #chef',
+            'loja': '#loja #compras #moda #estilo #qualidade',
+            'consultoria': '#consultoria #negócios #estratégia #sucesso #profissional'
+        }
+        
+        # Try to find matching business type or use generic hashtags
+        for key in business_hashtags:
+            if key.lower() in business_type.lower():
+                return business_hashtags[key]
+        
+        return '#negócios #qualidade #excelência #atendimento #cliente #sucesso'
+    
     try:
         client = openai.OpenAI()
         
